@@ -1,0 +1,7 @@
+extends:
+  - recommended
+apis:
+  integritaskita:
+    root: docs/api/openapi.yaml
+rules:
+  info-license: off
