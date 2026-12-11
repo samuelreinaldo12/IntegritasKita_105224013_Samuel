@@ -1,0 +1,377 @@
+openapi: 3.1.0
+info:
+  title: IntegritasKita REST API
+  version: 1.0.0
+  description: >-
+    Kontrak untuk operasi API laporan dan cuaca.
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Server development lokal
+security: []
+tags:
+  - name: Laporan
+    description: Membaca dan membuat laporan.
+  - name: Cuaca
+    description: Membaca suhu terkini dari layanan Open-Meteo.
+paths:
+  /cuaca:
+    get:
+      tags:
+        - Cuaca
+      summary: Mendapatkan cuaca terkini
+      operationId: ambilCuaca
+      responses:
+        "200":
+          description: Data cuaca terkini berhasil diperoleh.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - suhuC
+                  - waktu
+                properties:
+                  suhuC:
+                    type: number
+                    example: 31.2
+                  waktu:
+                    type: string
+                    example: "2026-10-16T15:30"
+        "503":
+          description: Layanan cuaca belum dapat dihubungi.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /laporan/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID laporan berupa bilangan bulat positif.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+    get:
+      tags:
+        - Laporan
+      summary: Mendapatkan laporan berdasarkan ID
+      operationId: getLaporanById
+      responses:
+        "200":
+          description: Laporan ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Laporan"
+        "400":
+          description: ID tidak valid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Laporan tidak ditemukan.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    patch:
+      tags:
+        - Laporan
+      summary: Memperbarui laporan berdasarkan ID
+      operationId: patchLaporanById
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LaporanPatch"
+      responses:
+        "200":
+          description: Laporan berhasil diperbarui.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Laporan"
+        "400":
+          description: ID tidak valid atau JSON request body rusak.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Laporan tidak ditemukan.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Isi request body tidak memenuhi validasi Zod.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    delete:
+      tags:
+        - Laporan
+      summary: Menghapus laporan berdasarkan ID
+      operationId: deleteLaporanById
+      responses:
+        "204":
+          description: Laporan berhasil dihapus.
+        "400":
+          description: ID tidak valid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "404":
+          description: Laporan tidak ditemukan.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /laporan:
+    get:
+      tags:
+        - Laporan
+      summary: Mendapatkan daftar laporan
+      description: >-
+        Mendukung pagination dan filter status atau kategoriId. Parameter
+        query yang tidak dikenal atau tidak valid menghasilkan Problem Details
+        dengan status 400.
+      operationId: getLaporan
+      parameters:
+        - name: halaman
+          in: query
+          required: false
+          description: Nomor halaman, mulai dari 1.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+            default: 1
+        - name: batas
+          in: query
+          required: false
+          description: Jumlah laporan per halaman, maksimum 50.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+        - name: status
+          in: query
+          required: false
+          description: Filter status yang dicocokkan persis; model menyimpan status sebagai string.
+          schema:
+            type: string
+            minLength: 1
+        - name: kategoriId
+          in: query
+          required: false
+          description: Filter berdasarkan ID kategori.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        "200":
+          description: Daftar laporan dan metadata pagination.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DaftarLaporan"
+        "400":
+          description: Parameter query tidak valid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    post:
+      tags:
+        - Laporan
+      summary: Membuat laporan
+      description: Membuat laporan baru dengan kategori yang sudah ada.
+      operationId: postLaporan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LaporanBaru"
+      responses:
+        "201":
+          description: Laporan berhasil dibuat.
+          headers:
+            Location:
+              description: URL absolut untuk resource laporan yang baru dibuat.
+              required: true
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Laporan"
+        "400":
+          description: JSON request body rusak atau tidak dapat dibaca.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Isi request body tidak memenuhi validasi Zod.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+components:
+  schemas:
+    Laporan:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - judul
+        - lokasi
+        - kronologi
+        - status
+        - dibuatPada
+        - kategoriId
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        judul:
+          type: string
+        lokasi:
+          type: string
+        kronologi:
+          type: string
+        status:
+          type: string
+          description: Disimpan sebagai string; nilai default Prisma adalah MENUNGGU.
+        dibuatPada:
+          type: string
+          format: date-time
+        kategoriId:
+          type: integer
+          format: int32
+          minimum: 1
+    LaporanBaru:
+      type: object
+      additionalProperties: false
+      required:
+        - judul
+        - lokasi
+        - kronologi
+        - kategoriId
+      properties:
+        judul:
+          type: string
+          minLength: 5
+          maxLength: 100
+        lokasi:
+          type: string
+          minLength: 3
+          maxLength: 100
+        kronologi:
+          type: string
+          minLength: 15
+          maxLength: 500
+        kategoriId:
+          type: integer
+          format: int32
+          minimum: 1
+    LaporanPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        judul:
+          type: string
+          minLength: 5
+          maxLength: 100
+        lokasi:
+          type: string
+          minLength: 3
+          maxLength: 100
+        kronologi:
+          type: string
+          minLength: 15
+          maxLength: 500
+        kategoriId:
+          type: integer
+          format: int32
+          minimum: 1
+        status:
+          type: string
+          minLength: 1
+          maxLength: 50
+    DaftarLaporan:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Laporan"
+        meta:
+          type: object
+          additionalProperties: false
+          required:
+            - halaman
+            - batas
+            - total
+          properties:
+            halaman:
+              type: integer
+              minimum: 1
+              maximum: 2147483647
+            batas:
+              type: integer
+              minimum: 1
+              maximum: 50
+            total:
+              type: integer
+              minimum: 0
+    ProblemDetails:
+      type: object
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Tipe masalah; helper saat ini menggunakan about:blank.
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - path
+              - message
+            properties:
+              path:
+                type: string
+              message:
+                type: string
