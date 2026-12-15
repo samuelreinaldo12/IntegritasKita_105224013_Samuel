@@ -1,0 +1,86 @@
+ RUN  v2.1.9 C:/Users/HP/OneDrive/문서/integritaskita/integritaskita
+
+ ❯ tests/api/aksesitem.test.ts (7 tests | 1 failed) 775ms
+   ✓ API akses item dan pengguna > DELETE item: 'tanpa sesi' 494ms
+   × API akses item dan pengguna > DELETE item: 'pengguna lain tidak dapat menghapus i…' 154ms
+     → expected 204 to be 404 // Object.is equality
+ ❯ tests/aksi/hapus-item.test.ts (3 tests | 1 failed) 571ms
+   ✓ Server Action hapusItem > hapus item: 'tanpa sesi' 424ms
+   × Server Action hapusItem > hapus item: 'pengguna B mencoba IDOR atas item A' 122ms
+     → expected null to be 'Item tidak ditemukan.' // Object.is equality
+ ✓ src/lib/crypto/cryptoService.test.ts (4 tests) 23ms
+ ❯ lib/otorisasi.test.ts (2 tests | 1 failed) 22ms
+   × otorisasi item > limits regular users to owned items and allows admins global scope 16ms
+     → expected {} to deeply equal { pemilikId: 'pengguna-1' }
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  lib/otorisasi.test.ts > otorisasi item > limits regular users to
+owned items and allows admins global scope
+AssertionError: expected {} to deeply equal { pemilikId: 'pengguna-1' }
+
+- Expected
++ Received
+
+- Object {
+-   "pemilikId": "pengguna-1",
+- }
++ Object {}
+
+ ❯ lib/otorisasi.test.ts:16:35
+     14|
+     15|   it("limits regular users to owned items and allows admins global sco…
+     16|     expect(cakupanItem(pengguna)).toEqual({
+pemilikId: "pengguna-1" });
+       |                                   ^
+     17|     expect(cakupanItem(admin)).toEqual({});
+     18|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/aksi/hapus-item.test.ts > Server Action hapusItem > hapus
+item: 'pengguna B mencoba IDOR atas item A'
+AssertionError: expected null to be 'Item tidak ditemukan.' // Object.is equality
+
+- Expected:
+"Item tidak ditemukan."
+
++ Received:
+null
+
+ ❯ tests/aksi/hapus-item.test.ts:69:28
+     67|         formData,
+     68|       );
+     69|       expect(result.error).toBe(expectedError);
+       |                            ^
+     70|
+     71|       const remaining = await
+prismaUji.item.count();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/api/aksesitem.test.ts > API akses item dan pengguna >
+DELETE item: 'pengguna lain tidak dapat menghapus i…'
+AssertionError: expected 204 to be 404 // Object.is equality
+
+- Expected
++ Received
+
+- 404
++ 204
+
+ ❯ tests/api/aksesitem.test.ts:49:29
+     47|     );
+     48|
+     49|     expect(response.status).toBe(status);
+       |                             ^
+     50|     if (status === 404) {
+     51|       expect(await
+response.json()).toMatchObject({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+ Test Files  3 failed | 1 passed (4)
+      Tests  3 failed | 13 passed (16)
+   Start at  13:26:09
+   Duration  5.21s (transform 377ms, setup 0ms, collect 1.54s, tests 1.39s, environment 2ms, prepare 801ms)

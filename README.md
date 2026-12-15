@@ -57,9 +57,10 @@ Modul kriptografi diimplementasikan pada `src/lib/crypto/cryptoService.ts` dan d
 
 ## 6. Teknologi yang Digunakan
 - **Bahasa**: TypeScript, HTML5, CSS3
-- **Framework UI**: React 18, Vite
+- **Framework UI**: React 19, Vite, Next.js 16
 - **Styling**: Tailwind CSS v4
 - **Kriptografi**: Web Crypto API (Native Browser Substring Crypto)
+- **Autentikasi**: Better Auth 1.7.30
 - **Pengujian (Testing)**: Vitest
 
 **Clone repository ini**:

@@ -16,14 +16,87 @@ model Kategori {
 }
 
 model Laporan {
-  id          Int      @id @default(autoincrement())
-  judul       String   @unique
-  lokasi      String
-  kronologi   String
-  status      String   @default("MENUNGGU")
-  dibuatPada  DateTime @default(now())
-  
+  id         Int      @id @default(autoincrement())
+  judul      String   @unique
+  lokasi     String
+  kronologi  String
+  status     String   @default("MENUNGGU")
+  dibuatPada DateTime @default(now())
+
   // Relasi 1:N ke Kategori dengan Restrict
-  kategoriId  Int
-  kategori    Kategori @relation(fields: [kategoriId], references: [id], onDelete: Restrict)
+  kategoriId Int
+  kategori   Kategori @relation(fields: [kategoriId], references: [id], onDelete: Restrict)
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  role          String?   @default("PENGGUNA")
+  sessions      Session[]
+  accounts      Account[]
+  items         Item[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Item {
+  id        Int     @id @default(autoincrement())
+  pemilikId String?
+  pemilik   User?   @relation(fields: [pemilikId], references: [id], onDelete: Cascade)
+
+  @@index([pemilikId])
 }
